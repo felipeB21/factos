@@ -1,7 +1,7 @@
 import { betterAuth } from "better-auth";
 import { mongodbAdapter } from "better-auth/adapters/mongodb";
 import { client, db } from "../db";
-import { username } from "better-auth/plugins";
+import { openAPI, username } from "better-auth/plugins";
 
 export const auth = betterAuth({
   basePath: "/auth",
@@ -12,19 +12,18 @@ export const auth = betterAuth({
     enabled: true,
     autoSignIn: true,
   },
-  advanced: {
-    disableCSRFCheck: true,
-  },
+  trustedOrigins: ["http://localhost:3000"],
   user: {
     additionalFields: {
       username: { type: "string", required: true },
     },
   },
   session: {
+    expiresIn: 60 * 60 * 24 * 30,
     cookieCache: {
       enabled: true,
-      maxAge: 5 * 60,
+      maxAge: 60 * 5,
     },
   },
-  plugins: [username()],
+  plugins: [username(), openAPI()],
 });

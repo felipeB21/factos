@@ -38,43 +38,68 @@ export async function createPost(
 }
 
 export async function getPosts() {
-  const posts = await Posts.find().sort({ createdAt: -1 }).toArray();
-  if (!posts || posts.length === 0) throw new NotFoundError("No posts found");
+  const posts = await Posts.aggregate([
+    { $sort: { createdAt: -1 } },
 
-  const postsWithUsers = await Promise.all(
-    posts.map(async (post) => {
-      const user = await db
-        .collection("user")
-        .findOne(
-          { _id: new ObjectId(post.userId) },
-          { projection: { password: 0, email: 0 } }
-        );
+    {
+      $addFields: {
+        userObjectId: { $toObjectId: "$userId" },
+      },
+    },
 
-      return {
-        ...post,
-        user,
-      };
-    })
-  );
+    {
+      $lookup: {
+        from: "user",
+        localField: "userObjectId",
+        foreignField: "_id",
+        as: "user",
+      },
+    },
 
-  return postsWithUsers;
+    { $unwind: "$user" },
+
+    {
+      $project: {
+        "user.password": 0,
+        "user.email": 0,
+      },
+    },
+  ]).toArray();
+
+  return posts;
 }
 
 export async function getPostById(id: string) {
-  const post = await Posts.findOne({ _id: new ObjectId(id) });
-  if (!post) throw new NotFoundError("Post not found");
+  const post = await Posts.aggregate([
+    { $match: { _id: new ObjectId(id) } },
 
-  const user = await db
-    .collection("user")
-    .findOne(
-      { _id: new ObjectId(post.userId) },
-      { projection: { password: 0, email: 0 } }
-    );
+    {
+      $addFields: {
+        userObjectId: { $toObjectId: "$userId" },
+      },
+    },
 
-  return {
-    ...post,
-    user,
-  };
+    {
+      $lookup: {
+        from: "user",
+        localField: "userObjectId",
+        foreignField: "_id",
+        as: "user",
+      },
+    },
+
+    { $unwind: "$user" },
+
+    {
+      $project: {
+        "user.password": 0,
+        "user.email": 0,
+      },
+    },
+  ]).toArray();
+
+  if (!post[0]) throw new NotFoundError("Post not found");
+  return post[0];
 }
 
 export async function deletePost(id: string, headers: Headers) {
@@ -137,31 +162,55 @@ export async function addComment(
     createdAt: new Date(),
   };
 
-  const updated = await Posts.findOneAndUpdate(
+  // 1) Push del nuevo comentario
+  const result = await Posts.updateOne(
     { _id: new ObjectId(id) },
     {
       $push: { comments: newComment },
       $set: { updatedAt: new Date() },
-    },
-    { returnDocument: "after" }
+    }
   );
 
-  if (!updated) throw new NotFoundError("Post not found");
+  if (result.matchedCount === 0) {
+    throw new NotFoundError("Post not found");
+  }
 
-  // fetch del usuario del post
-  const user = await db
-    .collection("user")
-    .findOne(
-      { _id: new ObjectId(updated.userId) },
-      { projection: { password: 0, email: 0 } }
-    );
+  // 2) Devolvemos el post actualizado con el usuario embebido usando aggregate
+  const posts = await Posts.aggregate([
+    { $match: { _id: new ObjectId(id) } },
 
-  return {
-    ...updated,
-    user,
-  };
+    // convertir userId (string) -> ObjectId para el lookup
+    {
+      $addFields: {
+        userObjectId: { $toObjectId: "$userId" },
+      },
+    },
+
+    // traer usuario del autor del post
+    {
+      $lookup: {
+        from: "user",
+        localField: "userObjectId",
+        foreignField: "_id",
+        as: "user",
+      },
+    },
+    { $unwind: "$user" },
+
+    // opcional: proyectar campos (ocultar password/email)
+    {
+      $project: {
+        "user.password": 0,
+        "user.email": 0,
+      },
+    },
+  ]).toArray();
+
+  const postWithUser = posts[0];
+  if (!postWithUser) throw new NotFoundError("Post not found after update");
+
+  return postWithUser;
 }
-
 export async function postOfTheDay() {
   const date24hAgo = new Date(Date.now() - 24 * 60 * 60 * 1000);
 
