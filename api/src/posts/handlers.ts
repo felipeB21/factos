@@ -131,7 +131,7 @@ export async function toggleLike(id: string, headers: Headers) {
 
     const alreadyLiked = post.likes.includes(userId);
 
-    return await Posts.findOneAndUpdate(
+    const addLike = await Posts.findOneAndUpdate(
       {
         _id: new ObjectId(id),
       },
@@ -142,7 +142,44 @@ export async function toggleLike(id: string, headers: Headers) {
         returnDocument: "after",
       }
     );
-  } catch (error) {}
+
+    const posts = await Posts.aggregate([
+      { $match: { _id: new ObjectId(id) } },
+
+      // convertir userId (string) -> ObjectId para el lookup
+      {
+        $addFields: {
+          userObjectId: { $toObjectId: "$userId" },
+        },
+      },
+
+      // traer usuario del autor del post
+      {
+        $lookup: {
+          from: "user",
+          localField: "userObjectId",
+          foreignField: "_id",
+          as: "user",
+        },
+      },
+      { $unwind: "$user" },
+
+      // opcional: proyectar campos (ocultar password/email)
+      {
+        $project: {
+          "user.password": 0,
+          "user.email": 0,
+        },
+      },
+    ]).toArray();
+
+    const postWithUser = posts[0];
+    if (!postWithUser) throw new NotFoundError("Post not found after update");
+
+    return postWithUser;
+  } catch (error) {
+    console.error(error);
+  }
 }
 
 export async function addComment(

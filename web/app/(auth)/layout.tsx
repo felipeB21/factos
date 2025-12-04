@@ -25,14 +25,15 @@ export default function AuthLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <div
-      suppressHydrationWarning
-      className={`${geistSans.variable} ${geistMono.variable} antialiased flex items-center justify-center min-h-dvh gap-14`}
-    >
-      <ThemeProvider defaultTheme="dark" attribute={"class"}>
-        <HeroAuth />
-        {children}
-      </ThemeProvider>
-    </div>
+    <html lang="es" suppressHydrationWarning>
+      <body
+        className={`${geistSans.variable} ${geistMono.variable} antialiased`}
+      >
+        <ThemeProvider defaultTheme="dark" attribute={"class"}>
+          <HeroAuth />
+          {children}
+        </ThemeProvider>
+      </body>
+    </html>
   );
 }

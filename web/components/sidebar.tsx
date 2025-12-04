@@ -6,13 +6,18 @@ import { AuthDropdownMenu } from "./auth/drop-down";
 
 export default async function Sidebar() {
   const user = await getUser();
-  const username = user.username;
 
-  const initials = username
-    .split(" ")
-    .map((word: string) => word[0])
-    .join("")
-    .toUpperCase();
+  let initials = "";
+
+  if (user) {
+    const username = user.username;
+
+    initials = username
+      .split(" ")
+      .map((word: string) => word[0])
+      .join("")
+      .toUpperCase();
+  }
 
   return (
     <div className="sticky top-0 flex flex-col justify-between min-h-[90dvh]">
@@ -26,7 +31,11 @@ export default async function Sidebar() {
           priority
         />
       </Link>
-      <AuthDropdownMenu user={user} initialName={initials} />
+      {user ? (
+        <AuthDropdownMenu user={user} initialName={initials} />
+      ) : (
+        <Link href={"/sign-in"}>Inicia sesión</Link>
+      )}
     </div>
   );
 }

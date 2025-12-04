@@ -6,9 +6,9 @@ import { Button } from "./ui/button";
 
 interface PostFormProps {
   addPost: (post: {
-    id: string;
+    _id: string;
     content: string;
-    user: { id: string; name: string; username: string };
+    user: { _id: string; name: string; username: string };
     createdAt: string;
     likes: string[];
     comments: string[];
