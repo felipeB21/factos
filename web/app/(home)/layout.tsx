@@ -30,7 +30,7 @@ export default function RootLayout({
         className={`${geistSans.variable} ${geistMono.variable} antialiased container mx-auto p-4`}
       >
         <ThemeProvider defaultTheme="dark" attribute={"class"}>
-          <div className="grid grid-cols-[250px_1fr]">
+          <div className="grid grid-cols-[250px_1fr] p-8">
             <Sidebar />
             <div>{children}</div>
           </div>

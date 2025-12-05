@@ -8,6 +8,8 @@ import PostForm from "@/components/post";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Comment02Icon, FavouriteIcon } from "@hugeicons/core-free-icons";
 import { getUser } from "@/actions/auth";
+import Link from "next/link";
+import FactoDay from "@/components/facto-day";
 
 interface Post {
   _id: string;
@@ -90,9 +92,10 @@ export default function Home() {
   if (error) return <p>{error}</p>;
 
   return (
-    <main className="font-sans flex justify-between p-8">
+    <main className="font-sans flex justify-between">
       <div className="sticky">
-        <h1>FACTO</h1>
+        <h1>FACTO OF THE DAY</h1>
+        <FactoDay />
       </div>
       <div>
         {posts.length === 0 && <p>No hay posts aún</p>}
@@ -113,16 +116,19 @@ export default function Home() {
                     </AvatarFallback>
                   </Avatar>
                   <div className="flex flex-col">
-                    <div className="flex items-center gap-2">
-                      <h5 className="font-semibold">{post.user?.name}</h5>
-                      <p className="text-xs text-stone-300 font-mono">
-                        @{post.user?.username}
-                      </p>
-                      <p className="text-xs text-stone-400">
-                        {formatRelativeTime(post.createdAt)}
-                      </p>
-                    </div>
-                    <p className="text-sm">{post.content}</p>
+                    <Link href={`/facto/${post._id}`}>
+                      <div className="flex items-center gap-2">
+                        <h5 className="font-semibold">{post.user?.name}</h5>
+                        <p className="text-xs text-stone-300 font-mono">
+                          @{post.user?.username}
+                        </p>
+                        <p className="text-xs text-stone-400">
+                          {formatRelativeTime(post.createdAt)}
+                        </p>
+                      </div>
+                      <p className="text-sm">{post.content}</p>
+                    </Link>
+
                     <div className="text-xs mt-2 flex items-center gap-3">
                       <button
                         className="flex items-center gap-1 cursor-pointer"
